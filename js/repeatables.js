@@ -1,9 +1,23 @@
 const Repeatables = {
   items: [],
-  activeMonth: new Date().toISOString().slice(0, 7), // YYYY-MM
+  activeMonth: new Date().toISOString().slice(0, 7),
+
+  loadFromCache() {
+    try {
+      this.items = JSON.parse(localStorage.getItem(App.CACHE_REP)) || [];
+    } catch {
+      this.items = [];
+    }
+    this.render();
+  },
+
+  saveCache() {
+    localStorage.setItem(App.CACHE_REP, JSON.stringify(this.items));
+  },
 
   async load() {
     this.items = await API.fetchRepeatables();
+    this.saveCache();
     this.render();
   },
 
@@ -18,14 +32,6 @@ const Repeatables = {
 
   isDateInRanges(dateStr, ranges = []) {
     return ranges.some(r => dateStr >= r.from && dateStr <= r.to);
-  },
-
-  isBillableDay(item, dateStr) {
-    const today = new Date().toISOString().slice(0, 10);
-    if (dateStr < item.startDate || dateStr > today) return false;
-    if ((item.skippedDates || []).includes(dateStr)) return false;
-    if (this.isDateInRanges(dateStr, item.paidRanges)) return false;
-    return true;
   },
 
   countUnpaidInRange(item, from, to) {
@@ -48,9 +54,10 @@ const Repeatables = {
     return { count, amount: count * (Number(item.rate) || 0) };
   },
 
-  async addItem(e) {
+  addItem(e) {
     e.preventDefault();
     const payload = {
+      id: 'REP-' + Date.now(),
       name: document.getElementById('repName').value.trim(),
       rate: Number(document.getElementById('repRate').value),
       startDate: document.getElementById('repStart').value,
@@ -60,21 +67,19 @@ const Repeatables = {
       paidRanges: []
     };
 
-    UI.setSyncing(true, 'Adding repeatable item...');
-    try {
-      await API.addRepeatable(payload);
-      document.getElementById('repForm').reset();
-      document.getElementById('repStart').value = new Date().toISOString().slice(0, 10);
-      await this.load();
-      UI.toast('Added ' + payload.name);
-    } catch (err) {
-      UI.toast('Error: ' + err.message);
-    } finally {
-      UI.setSyncing(false);
-    }
+    // Instant UI update
+    this.items.push(payload);
+    this.saveCache();
+    this.render();
+    document.getElementById('repForm').reset();
+    document.getElementById('repStart').value = new Date().toISOString().slice(0, 10);
+    UI.toast('Added ' + payload.name);
+
+    // Silent background backup
+    App.enqueue({ action: 'addRepeatable', data: payload });
   },
 
-  async toggleSkip(id, dateStr) {
+  toggleSkip(id, dateStr) {
     const item = this.items.find(x => x.id === id);
     if (!item) return;
 
@@ -88,15 +93,12 @@ const Repeatables = {
 
     item.skippedDates = Array.from(set).sort();
 
-    UI.setSyncing(true, 'Updating day...');
-    try {
-      await API.updateRepeatable(item);
-      this.render();
-    } catch (err) {
-      UI.toast('Update failed: ' + err.message);
-    } finally {
-      UI.setSyncing(false);
-    }
+    // Instant UI update (no spinner!)
+    this.saveCache();
+    this.render();
+
+    // Silent background backup
+    App.enqueue({ action: 'updateRepeatable', data: item });
   },
 
   openPayModal(id) {
@@ -127,7 +129,7 @@ const Repeatables = {
       `${days} unpaid day(s) × ${UI.formatMoney(item.rate, cfg.currency)} = ${UI.formatMoney(total, cfg.currency)}`;
   },
 
-  async confirmPaid(e) {
+  confirmPaid(e) {
     e.preventDefault();
     const id = document.getElementById('payRepId').value;
     const from = document.getElementById('payFrom').value;
@@ -141,44 +143,44 @@ const Repeatables = {
     const amount = days * item.rate;
     item.paidRanges = [...(item.paidRanges || []), { from, to, days, amount }];
 
-    UI.setSyncing(true, 'Recording payment...');
-    try {
-      await API.updateRepeatable(item);
-      await API.add({
-        date: to,
-        type: 'expense',
-        category: item.category || 'Groceries',
-        description: `${item.name} (${from} to ${to}, ${days} days)`,
-        paymentMode: item.paymentMode || 'UPI',
-        amount
-      });
-      document.getElementById('payModal').classList.add('hidden');
-      UI.toast('Marked paid & added to Transactions!');
-      await App.sync();
-    } catch (err) {
-      UI.toast('Payment failed: ' + err.message);
-    } finally {
-      UI.setSyncing(false);
-    }
+    const txPayload = {
+      id: 'EXP-' + Date.now(),
+      date: to,
+      type: 'expense',
+      category: item.category || 'Groceries',
+      description: `${item.name} (${from} to ${to}, ${days} days)`,
+      paymentMode: item.paymentMode || 'UPI',
+      amount,
+      createdAt: new Date().toISOString()
+    };
+
+    // Instant UI updates on both tabs
+    this.saveCache();
+    this.render();
+    App.items.unshift(txPayload);
+    App.saveCache();
+    App.applyFilters();
+    document.getElementById('payModal').classList.add('hidden');
+    UI.toast('Marked paid & logged!');
+
+    // Silent background backup
+    App.enqueue({ action: 'updateRepeatable', data: item });
+    App.enqueue({ action: 'add', data: txPayload });
   },
 
-  async removeItem(id) {
+  removeItem(id) {
     if (!confirm('Delete this repeatable item?')) return;
-    UI.setSyncing(true, 'Deleting...');
-    try {
-      await API.deleteRepeatable(id);
-      await this.load();
-      UI.toast('Removed');
-    } catch (err) {
-      UI.toast('Delete failed: ' + err.message);
-    } finally {
-      UI.setSyncing(false);
-    }
+    this.items = this.items.filter(x => x.id !== id);
+    this.saveCache();
+    this.render();
+    UI.toast('Removed');
+    App.enqueue({ action: 'deleteRepeatable', id });
   },
 
   render() {
     const container = document.getElementById('repList');
     const cfg = Config.get();
+    if (!cfg) return;
     const days = this.getDaysInMonth(this.activeMonth);
 
     if (!this.items.length) {
