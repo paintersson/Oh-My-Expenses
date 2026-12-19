@@ -29,6 +29,7 @@ const App = {
     try {
       this.items = await API.fetchAll();
       this.applyFilters();
+      await Repeatables.load(); // <-- NEW: Loads daily repeatables
     } catch (err) {
       UI.toast('Sync failed: ' + err.message);
     } finally {
@@ -238,6 +239,19 @@ const App = {
     // Live Filters
     ['searchInput', 'filterType', 'filterMonth'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => this.applyFilters());
+    });
+
+    // <-- NEW: Daily Repeatables events & Tab switching
+    Repeatables.bindEvents();
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.tab;
+        document.getElementById('txTab').classList.toggle('hidden', target !== 'txTab');
+        document.getElementById('repTab').classList.toggle('hidden', target !== 'repTab');
+      });
     });
   }
 };
