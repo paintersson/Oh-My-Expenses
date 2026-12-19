@@ -479,17 +479,47 @@ body {
     flex-wrap: wrap;
     gap: 10px;
   }
-/* Shopping List Tab */
+/* Shopping List Tab: Collapsible & Single-Line Rows */
+.shop-setup-card {
+  padding: 12px 14px;
+}
+
+.shop-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.shop-summary::-webkit-details-marker {
+  display: none;
+}
+
+.shop-summary-hint {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.shop-setup-body {
+  margin-top: 12px;
+}
+
 .shop-row {
   display: flex;
+  flex-direction: row;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 6px;
+  padding: 7px 8px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--bg);
-  margin-bottom: 8px;
+  margin-bottom: 6px;
+  flex-wrap: nowrap;
 }
 
 .shop-row.is-bought {
@@ -502,40 +532,58 @@ body {
 }
 
 .shop-name {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
-  word-break: break-word;
-}
-
-.shop-controls {
   display: flex;
   align-items: center;
   gap: 6px;
+  overflow: hidden;
+}
+
+.shop-name strong {
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shop-amt {
+  font-size: 0.76rem;
+  color: var(--income);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .shop-price-input {
   width: 96px;
-  padding: 7px 9px;
+  flex: 0 0 96px;
+  padding: 6px 8px;
+  font-size: 14px;
 }
 
 .shop-save-btn {
-  padding: 7px 11px;
-  font-size: 0.84rem;
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.shop-del-btn {
+  flex: 0 0 auto;
+  padding: 4px 5px;
+  font-size: 0.85rem;
 }
 
 @media (max-width: 640px) {
   .shop-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .shop-controls {
-    width: 100%;
+    flex-direction: row !important;
+    align-items: center !important;
   }
 
   .shop-price-input {
-    flex: 1;
-    width: auto;
+    width: 82px;
+    flex: 0 0 82px;
+    font-size: 14px;
   }
 }
   /* Setup / Login / Mark Paid modal */
