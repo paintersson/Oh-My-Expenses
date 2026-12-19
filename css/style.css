@@ -318,16 +318,31 @@ th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color
 .dot.paid { background: var(--income); border-color: var(--income); }
 
 /* ================================
-   MOBILE RESPONSIVE ALIGNMENT
+   MOBILE RESPONSIVE ALIGNMENT (FIX)
    ================================ */
 
-/* Respect phone notches & home-bar in installed PWA mode */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* Smooth scrolling on tables for small screens */
+/* CRITICAL: Prevents the wide table from stretching the whole page on mobile */
+.app-shell,
+.main-grid,
+.main-grid > *,
+.card,
 .table-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -337,8 +352,9 @@ body {
   }
 
   .card {
-    padding: 15px;
+    padding: 14px;
     border-radius: 12px;
+    width: 100%;
   }
 
   /* Header & action buttons */
@@ -366,7 +382,7 @@ body {
     text-align: center;
   }
 
-  /* Full-width equal tabs for easy thumb tapping */
+  /* Full-width equal tabs */
   .tab-bar {
     width: 100%;
     gap: 6px;
@@ -380,7 +396,7 @@ body {
     text-align: center;
   }
 
-  /* Summary cards: Balance full-width on top or bottom, Income/Expense side-by-side */
+  /* Summary cards */
   .summary-grid {
     grid-template-columns: 1fr 1fr;
     gap: 10px;
@@ -395,25 +411,28 @@ body {
     font-size: 1.25rem;
   }
 
-  /* Prevent mobile zoom-in when tapping inputs */
+  /* Form inputs fit 100% cleanly inside the card */
+  input, select, textarea, .btn {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
   input, select {
     font-size: 16px;
     padding: 10px 11px;
   }
 
-  /* Stack side-by-side form inputs on very narrow phones */
   .grid-2 {
     grid-template-columns: 1fr;
     gap: 10px;
   }
 
-  /* Filters stack cleanly */
   .filters {
     grid-template-columns: 1fr;
     gap: 8px;
   }
 
-  /* Tighter table spacing */
+  /* Table scrolls inside its own card instead of stretching the screen */
   table {
     font-size: 0.84rem;
     min-width: 440px;
