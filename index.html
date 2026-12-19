@@ -132,6 +132,7 @@
     <nav class="tab-bar">
       <button type="button" class="tab-btn active" data-tab="txTab">Transactions</button>
       <button type="button" class="tab-btn" data-tab="repTab">Daily Repeatables</button>
+      <button type="button" class="tab-btn" data-tab="shopTab">Shopping</button>
     </nav>
 
     <!-- TRANSACTIONS TAB -->
@@ -295,6 +296,76 @@
       </main>
     </div>
 
+    <!-- SHOPPING LIST TAB -->
+    <div id="shopTab" class="hidden">
+      <section class="summary-grid">
+        <div class="card stat-card">
+          <span class="stat-label">Trip Budget</span>
+          <strong id="shopBudgetDisplay">₹0.00</strong>
+        </div>
+        <div class="card stat-card expense">
+          <span class="stat-label">Spent So Far</span>
+          <strong id="shopSpentDisplay">₹0.00</strong>
+        </div>
+        <div class="card stat-card balance">
+          <span class="stat-label">Money Left</span>
+          <strong id="shopLeftDisplay">₹0.00</strong>
+        </div>
+      </section>
+
+      <main class="main-grid">
+        <section class="card">
+          <h2>Budget &amp; New Item</h2>
+          <label style="margin-bottom:12px;">
+            Set Budget
+            <input type="number" id="shopBudget" step="0.01" min="0" placeholder="e.g. 2000" />
+          </label>
+
+          <form id="shopForm">
+            <label>
+              Item to Buy
+              <input type="text" id="shopItemName" placeholder="e.g. Rice, Cooking Oil..." required />
+            </label>
+            <button type="submit" class="btn btn-primary full-width">Add to List</button>
+          </form>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+
+          <div class="grid-2" style="margin-bottom:10px;">
+            <label>
+              Category
+              <input type="text" id="shopCategory" value="Shopping" />
+            </label>
+            <label>
+              Payment Mode
+              <select id="shopMode">
+                <option value="UPI">UPI</option>
+                <option value="Cash">Cash</option>
+                <option value="Card">Card</option>
+              </select>
+            </label>
+          </div>
+          <button type="button" id="shopAddExpenseBtn" class="btn btn-primary full-width" style="margin-bottom:8px;">
+            Add to Expense
+          </button>
+          <button type="button" id="shopClearBoughtBtn" class="btn btn-secondary full-width">
+            Clear Bought Items
+          </button>
+        </section>
+
+        <section class="card">
+          <div class="list-header">
+            <h2>Shopping List</h2>
+            <span class="muted small" id="shopCount">0 left • 0 bought</span>
+          </div>
+          <p class="muted small" style="margin-top:0">
+            Enter a price and tap <strong>Done</strong> — the item moves to the bottom automatically.
+          </p>
+          <div id="shopList"></div>
+        </section>
+      </main>
+    </div>
+
     <!-- Mark Paid Range Modal -->
     <div id="payModal" class="sync-overlay hidden">
       <div class="auth-card">
@@ -326,6 +397,7 @@
   <script src="js/api.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/repeatables.js"></script>
+  <script src="js/shopping.js"></script>
   <script src="js/app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
