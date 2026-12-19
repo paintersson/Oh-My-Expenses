@@ -320,6 +320,7 @@ const App = {
     window.addEventListener('online', () => this.flushQueue());
 
     Repeatables.bindEvents();
+    Shopping.init();
 
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -328,6 +329,7 @@ const App = {
         const target = btn.dataset.tab;
         document.getElementById('txTab').classList.toggle('hidden', target !== 'txTab');
         document.getElementById('repTab').classList.toggle('hidden', target !== 'repTab');
+        document.getElementById('shopTab').classList.toggle('hidden', target !== 'shopTab');
       });
     });
   }
