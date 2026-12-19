@@ -18,6 +18,26 @@ const API = {
     return json.data || [];
   },
 
+  async fetchRepeatables() {
+    const url = this.getUrl();
+    const res = await fetch(`${url}?action=listRepeatables`, { method: 'GET' });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Failed to load repeatables');
+    return json.data || [];
+  },
+
+  addRepeatable(item) {
+    return this.post({ action: 'addRepeatable', data: item });
+  },
+
+  updateRepeatable(item) {
+    return this.post({ action: 'updateRepeatable', data: item });
+  },
+
+  deleteRepeatable(id) {
+    return this.post({ action: 'deleteRepeatable', id });
+  }
+
   // Uses text/plain to avoid CORS preflight issues with Google Apps Script
   async post(payload) {
     const url = this.getUrl();
