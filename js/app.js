@@ -1,8 +1,14 @@
 const App = {
   items: [],
+  syncQueue: [],
+  isFlushing: false,
+  CACHE_TX: 'expense_tracker_tx_cache_v1',
+  CACHE_REP: 'expense_tracker_rep_cache_v1',
+  QUEUE_KEY: 'expense_tracker_sync_queue_v1',
 
   init() {
     Config.setTheme(Config.getTheme());
+    this.loadCache();
     this.bindEvents();
     document.getElementById('entryDate').value = new Date().toISOString().slice(0, 10);
     UI.populateCategories('expense');
@@ -17,23 +23,96 @@ const App = {
     }
   },
 
-  async openApp() {
-    const cfg = Config.get();
-    document.getElementById('headerSubtitle').textContent = `Signed in as ${cfg.username}`;
-    UI.showView('appView');
-    await this.sync();
+  loadCache() {
+    try {
+      this.items = JSON.parse(localStorage.getItem(this.CACHE_TX)) || [];
+      this.syncQueue = JSON.parse(localStorage.getItem(this.QUEUE_KEY)) || [];
+    } catch {
+      this.items = [];
+      this.syncQueue = [];
+    }
   },
 
-  async sync() {
-    UI.setSyncing(true, 'Syncing with Google Sheet...');
+  saveCache() {
+    localStorage.setItem(this.CACHE_TX, JSON.stringify(this.items));
+  },
+
+  saveQueue() {
+    localStorage.setItem(this.QUEUE_KEY, JSON.stringify(this.syncQueue));
+  },
+
+  setStatus(text) {
+    const cfg = Config.get();
+    const base = cfg ? `Signed in as ${cfg.username}` : '';
+    document.getElementById('headerSubtitle').textContent = text ? `${base} • ${text}` : base;
+  },
+
+  // Queue a background Google Sheets call without blocking the UI
+  enqueue(task) {
+    this.syncQueue.push(task);
+    this.saveQueue();
+    this.flushQueue();
+  },
+
+  async flushQueue() {
+    if (this.isFlushing || !this.syncQueue.length) return;
+    this.isFlushing = true;
+    this.setStatus('Backing up...');
+
+    while (this.syncQueue.length) {
+      const task = this.syncQueue[0];
+      try {
+        await API.post(task);
+        this.syncQueue.shift();
+        this.saveQueue();
+      } catch (err) {
+        this.isFlushing = false;
+        this.setStatus(`${this.syncQueue.length} pending backup`);
+        return;
+      }
+    }
+
+    this.isFlushing = false;
+    this.setStatus('Backed up');
+  },
+
+  async openApp() {
+    UI.showView('appView');
+    // Render cached data instantly (0ms)
+    this.applyFilters();
+    Repeatables.loadFromCache();
+    this.setStatus(this.syncQueue.length ? `${this.syncQueue.length} pending backup` : 'Synced');
+
+    // Silently sync in the background
+    await this.flushQueue();
+    this.sync(true);
+  },
+
+  async sync(silent = false) {
+    if (!silent) this.setStatus('Syncing...');
     try {
-      this.items = await API.fetchAll();
+      // Flush any unsent local changes first so Sheet doesn't overwrite them
+      await this.flushQueue();
+      if (this.syncQueue.length) return;
+
+      const [txData, repData] = await Promise.all([
+        API.fetchAll(),
+        API.fetchRepeatables()
+      ]);
+
+      this.items = txData;
+      this.saveCache();
       this.applyFilters();
-      await Repeatables.load(); // <-- NEW: Loads daily repeatables
+
+      Repeatables.items = repData;
+      Repeatables.saveCache();
+      Repeatables.render();
+
+      this.setStatus('Backed up');
+      if (!silent) UI.toast('Synced with Google Sheet');
     } catch (err) {
-      UI.toast('Sync failed: ' + err.message);
-    } finally {
-      UI.setSyncing(false);
+      this.setStatus('Offline (using local copy)');
+      if (!silent) UI.toast('Sync failed: ' + err.message);
     }
   },
 
@@ -55,6 +134,7 @@ const App = {
 
   applyFilters() {
     const cfg = Config.get();
+    if (!cfg) return;
     const filtered = this.getFiltered();
     UI.renderSummary(filtered, cfg.currency);
     UI.renderTable(
@@ -91,17 +171,15 @@ const App = {
     document.getElementById('saveEntryBtn').textContent = 'Save to Sheet';
   },
 
-  async deleteEntry(id) {
-    if (!confirm('Delete this entry from your Google Sheet?')) return;
-    UI.setSyncing(true, 'Deleting entry...');
-    try {
-      await API.remove(id);
-      UI.toast('Deleted');
-      await this.sync();
-    } catch (err) {
-      UI.toast('Delete failed: ' + err.message);
-      UI.setSyncing(false);
-    }
+  deleteEntry(id) {
+    if (!confirm('Delete this entry?')) return;
+    // Instant local delete
+    this.items = this.items.filter(x => String(x.id) !== String(id));
+    this.saveCache();
+    this.applyFilters();
+    UI.toast('Deleted');
+    // Silent background backup
+    this.enqueue({ action: 'delete', id });
   },
 
   exportCsv() {
@@ -128,7 +206,6 @@ const App = {
   },
 
   bindEvents() {
-    // Test connection on Setup page
     document.getElementById('testConnectionBtn').addEventListener('click', async () => {
       const url = document.getElementById('setupUrl').value.trim();
       const status = document.getElementById('setupStatus');
@@ -149,7 +226,6 @@ const App = {
       }
     });
 
-    // Save Setup
     document.getElementById('setupForm').addEventListener('submit', async e => {
       e.preventDefault();
       const scriptUrl = document.getElementById('setupUrl').value.trim();
@@ -163,7 +239,6 @@ const App = {
       await this.openApp();
     });
 
-    // Login
     document.getElementById('loginForm').addEventListener('submit', async e => {
       e.preventDefault();
       const cfg = Config.get();
@@ -179,7 +254,6 @@ const App = {
       }
     });
 
-    // Open Setup view from Login or Header
     const goToSetup = () => {
       const cfg = Config.get();
       if (cfg) {
@@ -192,56 +266,59 @@ const App = {
     document.getElementById('openSetupFromLogin').addEventListener('click', goToSetup);
     document.getElementById('settingsBtn').addEventListener('click', goToSetup);
 
-    // Header Actions
     document.getElementById('themeToggleBtn').addEventListener('click', () => {
       Config.setTheme(Config.getTheme() === 'dark' ? 'light' : 'dark');
     });
-    document.getElementById('refreshBtn').addEventListener('click', () => this.sync());
+    document.getElementById('refreshBtn').addEventListener('click', () => this.sync(false));
     document.getElementById('exportCsvBtn').addEventListener('click', () => this.exportCsv());
     document.getElementById('logoutBtn').addEventListener('click', () => {
       Config.setUnlocked(false);
       UI.showView('loginView');
     });
 
-    // Form changes
     document.getElementById('entryType').addEventListener('change', e => {
       UI.populateCategories(e.target.value);
     });
     document.getElementById('cancelEditBtn').addEventListener('click', () => this.resetForm());
 
-    // Save / Update entry
-    document.getElementById('entryForm').addEventListener('submit', async e => {
+    // Instant Add / Update entry
+    document.getElementById('entryForm').addEventListener('submit', e => {
       e.preventDefault();
-      const id = document.getElementById('entryId').value;
+      const existingId = document.getElementById('entryId').value;
       const payload = {
-        id: id || undefined,
+        id: existingId || ('EXP-' + Date.now()),
         date: document.getElementById('entryDate').value,
         type: document.getElementById('entryType').value,
         category: document.getElementById('entryCategory').value,
         description: document.getElementById('entryDesc').value.trim(),
         paymentMode: document.getElementById('entryMode').value,
-        amount: Number(document.getElementById('entryAmount').value)
+        amount: Number(document.getElementById('entryAmount').value),
+        createdAt: new Date().toISOString()
       };
 
-      UI.setSyncing(true, id ? 'Updating entry...' : 'Saving to Google Sheet...');
-      try {
-        if (id) await API.update(payload);
-        else await API.add(payload);
-        this.resetForm();
-        UI.toast(id ? 'Updated!' : 'Saved!');
-        await this.sync();
-      } catch (err) {
-        UI.toast('Save failed: ' + err.message);
-        UI.setSyncing(false);
+      if (existingId) {
+        const idx = this.items.findIndex(x => String(x.id) === String(existingId));
+        if (idx !== -1) this.items[idx] = { ...this.items[idx], ...payload };
+        this.enqueue({ action: 'update', data: payload });
+        UI.toast('Updated');
+      } else {
+        this.items.unshift(payload);
+        this.enqueue({ action: 'add', data: payload });
+        UI.toast('Saved');
       }
+
+      this.saveCache();
+      this.applyFilters();
+      this.resetForm();
     });
 
-    // Live Filters
     ['searchInput', 'filterType', 'filterMonth'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => this.applyFilters());
     });
 
-    // <-- NEW: Daily Repeatables events & Tab switching
+    // Retry pending backups automatically when internet comes back
+    window.addEventListener('online', () => this.flushQueue());
+
     Repeatables.bindEvents();
 
     document.querySelectorAll('.tab-btn').forEach(btn => {
