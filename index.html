@@ -298,59 +298,50 @@
 
     <!-- SHOPPING LIST TAB -->
     <div id="shopTab" class="hidden">
-      <section class="summary-grid">
-        <div class="card stat-card">
-          <span class="stat-label">Trip Budget</span>
-          <strong id="shopBudgetDisplay">₹0.00</strong>
-        </div>
-        <div class="card stat-card expense">
-          <span class="stat-label">Spent So Far</span>
-          <strong id="shopSpentDisplay">₹0.00</strong>
-        </div>
-        <div class="card stat-card balance">
-          <span class="stat-label">Money Left</span>
-          <strong id="shopLeftDisplay">₹0.00</strong>
-        </div>
-      </section>
+      <section class="card shop-setup-card">
+          <details id="shopSetupDetails" open>
+            <summary class="shop-summary">
+              <span>Budget &amp; New Item</span>
+              <span class="shop-summary-hint">Tap to hide / show</span>
+            </summary>
+            <div class="shop-setup-body">
+              <label style="margin-bottom:12px;">
+                Set Budget
+                <input type="number" id="shopBudget" step="0.01" min="0" placeholder="e.g. 2000" />
+              </label>
 
-      <main class="main-grid">
-        <section class="card">
-          <h2>Budget &amp; New Item</h2>
-          <label style="margin-bottom:12px;">
-            Set Budget
-            <input type="number" id="shopBudget" step="0.01" min="0" placeholder="e.g. 2000" />
-          </label>
+              <form id="shopForm">
+                <label>
+                  Item to Buy
+                  <input type="text" id="shopItemName" placeholder="e.g. Rice, Cooking Oil..." required />
+                </label>
+                <button type="submit" class="btn btn-primary full-width">Add to List</button>
+              </form>
 
-          <form id="shopForm">
-            <label>
-              Item to Buy
-              <input type="text" id="shopItemName" placeholder="e.g. Rice, Cooking Oil..." required />
-            </label>
-            <button type="submit" class="btn btn-primary full-width">Add to List</button>
-          </form>
+              <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
 
-          <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
-
-          <div class="grid-2" style="margin-bottom:10px;">
-            <label>
-              Category
-              <input type="text" id="shopCategory" value="Shopping" />
-            </label>
-            <label>
-              Payment Mode
-              <select id="shopMode">
-                <option value="UPI">UPI</option>
-                <option value="Cash">Cash</option>
-                <option value="Card">Card</option>
-              </select>
-            </label>
-          </div>
-          <button type="button" id="shopAddExpenseBtn" class="btn btn-primary full-width" style="margin-bottom:8px;">
-            Add to Expense
-          </button>
-          <button type="button" id="shopClearBoughtBtn" class="btn btn-secondary full-width">
-            Clear Bought Items
-          </button>
+              <div class="grid-2" style="margin-bottom:10px;">
+                <label>
+                  Category
+                  <input type="text" id="shopCategory" value="Shopping" />
+                </label>
+                <label>
+                  Payment Mode
+                  <select id="shopMode">
+                    <option value="UPI">UPI</option>
+                    <option value="Cash">Cash</option>
+                    <option value="Card">Card</option>
+                  </select>
+                </label>
+              </div>
+              <button type="button" id="shopAddExpenseBtn" class="btn btn-primary full-width" style="margin-bottom:8px;">
+                Add to Expense
+              </button>
+              <button type="button" id="shopClearBoughtBtn" class="btn btn-secondary full-width">
+                Clear Bought Items
+              </button>
+            </div>
+          </details>
         </section>
 
         <section class="card">
