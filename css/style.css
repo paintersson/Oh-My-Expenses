@@ -606,3 +606,29 @@ body {
     text-align: center;
   }
 }
+/* Compact Header + Settings Menu Modal */
+.topbar {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between;
+}
+
+.topbar-actions {
+  width: auto !important;
+  display: flex !important;
+}
+
+.settings-card {
+  max-width: 340px;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-list .btn {
+  text-align: center;
+  padding: 11px 14px;
+}
