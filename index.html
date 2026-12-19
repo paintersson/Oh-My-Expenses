@@ -1,4 +1,290 @@
-<!-- Mark Paid Range Modal -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Tracker</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Subtle Full-Screen Sync Loader -->
+  <div id="syncOverlay" class="sync-overlay hidden">
+    <div class="sync-card">
+      <div class="spinner"></div>
+      <p id="syncMessage">Syncing with Google Sheet...</p>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- 1. SETUP VIEW (First-time / Reconfigure) -->
+  <section id="setupView" class="auth-wrapper hidden">
+    <div class="auth-card">
+      <div class="brand-badge">Setup Wizard</div>
+      <h1>Connect Your Expense Tracker</h1>
+      <p class="muted">
+        Run this tracker on your own Google Sheet. Paste your Apps Script Web App URL
+        and create a local login for this device.
+      </p>
+
+      <form id="setupForm">
+        <label>
+          Apps Script Web App URL
+          <input
+            type="url"
+            id="setupUrl"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            required
+          />
+        </label>
+
+        <div class="grid-2">
+          <label>
+            Username
+            <input type="text" id="setupUser" placeholder="e.g. jijo" required />
+          </label>
+          <label>
+            Currency Symbol
+            <input type="text" id="setupCurrency" value="₹" maxlength="3" required />
+          </label>
+        </div>
+
+        <label>
+          Password
+          <input
+            type="password"
+            id="setupPass"
+            placeholder="Create a password"
+            minlength="4"
+            required
+          />
+        </label>
+
+        <div class="btn-row">
+          <button type="button" id="testConnectionBtn" class="btn btn-secondary">
+            Test Connection
+          </button>
+          <button type="submit" class="btn btn-primary">
+            Save &amp; Start
+          </button>
+        </div>
+      </form>
+      <p id="setupStatus" class="status-text"></p>
+    </div>
+  </section>
+
+  <!-- 2. LOGIN VIEW -->
+  <section id="loginView" class="auth-wrapper hidden">
+    <div class="auth-card">
+      <div class="brand-badge">Locked</div>
+      <h1>Welcome Back</h1>
+      <p class="muted">Sign in to access your expense register.</p>
+
+      <form id="loginForm">
+        <label>
+          Username
+          <input type="text" id="loginUser" required />
+        </label>
+        <label>
+          Password
+          <input type="password" id="loginPass" required />
+        </label>
+        <button type="submit" class="btn btn-primary full-width">Unlock Tracker</button>
+      </form>
+      <p id="loginError" class="status-text error"></p>
+
+      <div class="auth-footer">
+        <button type="button" id="openSetupFromLogin" class="link-btn">
+          Reconfigure Sheet / Reset Setup
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. MAIN APP VIEW -->
+  <div id="appView" class="app-shell hidden">
+    <header class="topbar">
+      <div>
+        <h1>Expense Tracker</h1>
+        <p class="muted small" id="headerSubtitle">Connected to Google Sheets</p>
+      </div>
+      <div class="topbar-actions">
+        <button id="themeToggleBtn" class="btn btn-ghost" title="Toggle theme">Theme</button>
+        <button id="refreshBtn" class="btn btn-ghost" title="Sync now">Sync</button>
+        <button id="exportCsvBtn" class="btn btn-ghost" title="Download CSV">CSV</button>
+        <button id="settingsBtn" class="btn btn-ghost" title="Setup">Setup</button>
+        <button id="logoutBtn" class="btn btn-secondary">Lock</button>
+      </div>
+    </header>
+
+    <nav class="tab-bar">
+      <button type="button" class="tab-btn active" data-tab="txTab">Transactions</button>
+      <button type="button" class="tab-btn" data-tab="repTab">Daily Repeatables</button>
+    </nav>
+
+    <!-- TRANSACTIONS TAB -->
+    <div id="txTab">
+      <section class="summary-grid">
+        <div class="card stat-card income">
+          <span class="stat-label">Total Income</span>
+          <strong id="totalIncome">₹0</strong>
+        </div>
+        <div class="card stat-card expense">
+          <span class="stat-label">Total Expense</span>
+          <strong id="totalExpense">₹0</strong>
+        </div>
+        <div class="card stat-card balance">
+          <span class="stat-label">Net Balance</span>
+          <strong id="netBalance">₹0</strong>
+        </div>
+      </section>
+
+      <main class="main-grid">
+        <!-- Add / Edit Form -->
+        <section class="card">
+          <h2 id="formTitle">Add Entry</h2>
+          <form id="entryForm">
+            <input type="hidden" id="entryId" />
+
+            <div class="grid-2">
+              <label>
+                Type
+                <select id="entryType" required>
+                  <option value="expense">Expense</option>
+                  <option value="income">Income</option>
+                </select>
+              </label>
+              <label>
+                Date
+                <input type="date" id="entryDate" required />
+              </label>
+            </div>
+
+            <div class="grid-2">
+              <label>
+                Amount
+                <input type="number" id="entryAmount" step="0.01" min="0.01" placeholder="0.00" required />
+              </label>
+              <label>
+                Payment Mode
+                <select id="entryMode">
+                  <option value="UPI">UPI</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Card">Card</option>
+                  <option value="Bank Transfer">Bank Transfer</option>
+                </select>
+              </label>
+            </div>
+
+            <label>
+              Category
+              <select id="entryCategory"></select>
+            </label>
+
+            <label>
+              Description / Note
+              <input type="text" id="entryDesc" placeholder="e.g. Groceries, Fuel, Salary..." required />
+            </label>
+
+            <div class="btn-row">
+              <button type="button" id="cancelEditBtn" class="btn btn-secondary hidden">Cancel</button>
+              <button type="submit" id="saveEntryBtn" class="btn btn-primary full-width">
+                Save to Sheet
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Filters & Transactions -->
+        <section class="card">
+          <div class="list-header">
+            <h2>Transactions</h2>
+            <span class="muted small" id="entryCount">0 entries</span>
+          </div>
+
+          <div class="filters">
+            <input type="text" id="searchInput" placeholder="Search note or category..." />
+            <select id="filterType">
+              <option value="all">All Types</option>
+              <option value="expense">Expenses</option>
+              <option value="income">Income</option>
+            </select>
+            <input type="month" id="filterMonth" />
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Details</th>
+                  <th>Mode</th>
+                  <th class="right">Amount</th>
+                  <th class="right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="txBody">
+                <tr>
+                  <td colspan="5" class="empty-cell">No entries yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- DAILY REPEATABLES TAB -->
+    <div id="repTab" class="hidden">
+      <main class="main-grid">
+        <section class="card">
+          <h2>Add Daily Item</h2>
+          <form id="repForm">
+            <label>
+              Item Name
+              <input type="text" id="repName" placeholder="e.g. Milk, Newspaper" required />
+            </label>
+            <div class="grid-2">
+              <label>
+                Daily Rate
+                <input type="number" id="repRate" step="0.01" min="0.01" placeholder="60" required />
+              </label>
+              <label>
+                Start Date
+                <input type="date" id="repStart" required />
+              </label>
+            </div>
+            <div class="grid-2">
+              <label>
+                Category
+                <input type="text" id="repCategory" value="Groceries" />
+              </label>
+              <label>
+                Default Mode
+                <select id="repMode">
+                  <option value="UPI">UPI</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Card">Card</option>
+                </select>
+              </label>
+            </div>
+            <button type="submit" class="btn btn-primary full-width">Add Item</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="list-header">
+            <h2>Calendar &amp; Pending Bills</h2>
+            <input type="month" id="repMonth" style="width: auto;" />
+          </div>
+          <p class="muted small" style="margin-top:0">Tap any day to skip (no delivery) or unskip it.</p>
+          <div id="repList"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mark Paid Range Modal -->
     <div id="payModal" class="sync-overlay hidden">
       <div class="auth-card">
         <h2 id="payModalTitle">Mark Paid</h2>
@@ -22,7 +308,7 @@
         </form>
       </div>
     </div>
-  </div> <!-- <-- ADD THIS CLOSING TAG for #appView -->
+  </div>
 
   <!-- Scripts (order matters) -->
   <script src="js/config.js"></script>
