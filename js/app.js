@@ -266,6 +266,23 @@ const App = {
     document.getElementById('openSetupFromLogin').addEventListener('click', goToSetup);
     document.getElementById('settingsBtn').addEventListener('click', goToSetup);
 
+    // Settings Menu Modal
+    const settingsModal = document.getElementById('settingsModal');
+    const closeSettings = () => settingsModal.classList.add('hidden');
+
+    document.getElementById('openSettingsMenuBtn').addEventListener('click', () => {
+      settingsModal.classList.remove('hidden');
+    });
+    document.getElementById('closeSettingsModal').addEventListener('click', closeSettings);
+    settingsModal.addEventListener('click', e => {
+      if (e.target === settingsModal) closeSettings();
+    });
+
+    ['themeToggleBtn', 'refreshBtn', 'exportCsvBtn', 'settingsBtn', 'logoutBtn'].forEach(id => {
+      document.getElementById(id).addEventListener('click', closeSettings);
+    });
+
+    
     document.getElementById('themeToggleBtn').addEventListener('click', () => {
       Config.setTheme(Config.getTheme() === 'dark' ? 'light' : 'dark');
     });
