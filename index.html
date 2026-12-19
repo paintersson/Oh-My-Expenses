@@ -121,12 +121,8 @@
         <h1>Expense Tracker</h1>
         <p class="muted small" id="headerSubtitle">Connected to Google Sheets</p>
       </div>
-      <div class="topbar-actions">
-        <button id="themeToggleBtn" class="btn btn-ghost" title="Toggle theme">Theme</button>
-        <button id="refreshBtn" class="btn btn-ghost" title="Sync now">Sync</button>
-        <button id="exportCsvBtn" class="btn btn-ghost" title="Download CSV">CSV</button>
-        <button id="settingsBtn" class="btn btn-ghost" title="Setup">Setup</button>
-        <button id="logoutBtn" class="btn btn-secondary">Lock</button>
+<div class="topbar-actions">
+        <button id="openSettingsMenuBtn" class="btn btn-ghost" title="Settings">Settings</button>
       </div>
     </header>
 
@@ -372,6 +368,23 @@
           <div id="shopList"></div>
         </section>
       </main>
+    </div>
+
+    <!-- Settings Menu Modal -->
+    <div id="settingsModal" class="sync-overlay hidden">
+      <div class="auth-card settings-card">
+        <div class="list-header" style="margin-bottom: 12px;">
+          <h2 style="margin: 0;">Settings</h2>
+          <button type="button" id="closeSettingsModal" class="action-btn" style="font-size: 1.1rem;">✕</button>
+        </div>
+        <div class="settings-list">
+          <button id="themeToggleBtn" type="button" class="btn btn-secondary full-width">Toggle Theme</button>
+          <button id="refreshBtn" type="button" class="btn btn-secondary full-width">Sync with Google Sheet</button>
+          <button id="exportCsvBtn" type="button" class="btn btn-secondary full-width">Export CSV</button>
+          <button id="settingsBtn" type="button" class="btn btn-secondary full-width">Sheet Setup &amp; Login</button>
+          <button id="logoutBtn" type="button" class="btn btn-primary full-width">Lock App</button>
+        </div>
+      </div>
     </div>
 
     <!-- Mark Paid Range Modal -->
