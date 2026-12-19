@@ -117,7 +117,13 @@
         <button id="logoutBtn" class="btn btn-secondary">Lock</button>
       </div>
     </header>
+    
+<nav class="tab-bar">
+      <button type="button" class="tab-btn active" data-tab="txTab">Transactions</button>
+      <button type="button" class="tab-btn" data-tab="repTab">Daily Repeatables</button>
+    </nav>
 
+    <div id="txTab">
     <!-- Summary Cards -->
     <section class="summary-grid">
       <div class="card stat-card income">
@@ -228,7 +234,78 @@
       </section>
     </main>
   </div>
+<div id="repTab" class="hidden">
+      <main class="main-grid">
+        <section class="card">
+          <h2>Add Daily Item</h2>
+          <form id="repForm">
+            <label>
+              Item Name
+              <input type="text" id="repName" placeholder="e.g. Milk, Newspaper" required />
+            </label>
+            <div class="grid-2">
+              <label>
+                Daily Rate
+                <input type="number" id="repRate" step="0.01" min="0.01" placeholder="60" required />
+              </label>
+              <label>
+                Start Date
+                <input type="date" id="repStart" required />
+              </label>
+            </div>
+            <div class="grid-2">
+              <label>
+                Category
+                <input type="text" id="repCategory" value="Groceries" />
+              </label>
+              <label>
+                Default Mode
+                <select id="repMode">
+                  <option value="UPI">UPI</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Card">Card</option>
+                </select>
+              </label>
+            </div>
+            <button type="submit" class="btn btn-primary full-width">Add Item</button>
+          </form>
+        </section>
 
+        <section class="card">
+          <div class="list-header">
+            <h2>Calendar &amp; Pending Bills</h2>
+            <input type="month" id="repMonth" style="width: auto;" />
+          </div>
+          <p class="muted small" style="margin-top:0">Tap any day to skip (no delivery) or unskip it.</p>
+          <div id="repList"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Mark Paid Range Modal -->
+    <div id="payModal" class="sync-overlay hidden">
+      <div class="auth-card">
+        <h2 id="payModalTitle">Mark Paid</h2>
+        <form id="payForm">
+          <input type="hidden" id="payRepId" />
+          <div class="grid-2">
+            <label>
+              From Date
+              <input type="date" id="payFrom" required />
+            </label>
+            <label>
+              To Date
+              <input type="date" id="payTo" required />
+            </label>
+          </div>
+          <p id="payPreview" class="status-text ok" style="font-weight:600;"></p>
+          <div class="btn-row">
+            <button type="button" id="closePayModal" class="btn btn-secondary">Cancel</button>
+            <button type="submit" class="btn btn-primary full-width">Confirm &amp; Log Expense</button>
+          </div>
+        </form>
+      </div>
+    </div>
   <!-- Scripts (order matters) -->
   <script src="js/config.js"></script>
   <script src="js/api.js"></script>
