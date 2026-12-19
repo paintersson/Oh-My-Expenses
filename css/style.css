@@ -316,3 +316,168 @@ th { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color
 }
 .dot.skip { background: var(--expense); border-color: var(--expense); }
 .dot.paid { background: var(--income); border-color: var(--income); }
+
+/* ================================
+   MOBILE RESPONSIVE ALIGNMENT
+   ================================ */
+
+/* Respect phone notches & home-bar in installed PWA mode */
+body {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Smooth scrolling on tables for small screens */
+.table-wrap {
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding: 12px;
+  }
+
+  .card {
+    padding: 15px;
+    border-radius: 12px;
+  }
+
+  /* Header & action buttons */
+  .topbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .topbar h1 {
+    font-size: 1.35rem;
+  }
+
+  .topbar-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .topbar-actions .btn {
+    padding: 8px 6px;
+    font-size: 0.82rem;
+    text-align: center;
+  }
+
+  /* Full-width equal tabs for easy thumb tapping */
+  .tab-bar {
+    width: 100%;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 10px 8px;
+    font-size: 0.88rem;
+    text-align: center;
+  }
+
+  /* Summary cards: Balance full-width on top or bottom, Income/Expense side-by-side */
+  .summary-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .summary-grid .stat-card.balance {
+    grid-column: 1 / -1;
+  }
+
+  .stat-card strong {
+    font-size: 1.25rem;
+  }
+
+  /* Prevent mobile zoom-in when tapping inputs */
+  input, select {
+    font-size: 16px;
+    padding: 10px 11px;
+  }
+
+  /* Stack side-by-side form inputs on very narrow phones */
+  .grid-2 {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  /* Filters stack cleanly */
+  .filters {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  /* Tighter table spacing */
+  table {
+    font-size: 0.84rem;
+    min-width: 440px;
+  }
+
+  th, td {
+    padding: 8px 6px;
+  }
+
+  /* Daily Repeatables cards */
+  .rep-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .rep-head .btn-row {
+    width: 100%;
+  }
+
+  .rep-head .btn-primary {
+    flex: 1;
+  }
+
+  .list-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #repMonth {
+    width: 100% !important;
+  }
+
+  .day-grid {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+  }
+
+  .day-pill {
+    height: 36px;
+    font-size: 0.82rem;
+  }
+
+  .legend {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* Setup / Login / Mark Paid modal */
+  .auth-wrapper {
+    padding: 12px;
+  }
+
+  .auth-card {
+    padding: 20px 16px;
+  }
+
+  .btn-row {
+    flex-wrap: wrap;
+  }
+
+  .toast {
+    left: 12px;
+    right: 12px;
+    bottom: 14px;
+    text-align: center;
+  }
+}
