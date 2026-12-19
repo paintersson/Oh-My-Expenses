@@ -23,6 +23,25 @@ const Shopping = {
     localStorage.setItem(this.KEY, JSON.stringify(this.data));
   },
 
+  // Safely evaluates simple math formulas like "=45*3", "125/2", "145+40", "(12.5*2)+5"
+  evalMath(raw) {
+    if (raw === null || raw === undefined) return NaN;
+    let expr = String(raw).trim();
+    if (!expr) return NaN;
+    if (expr.startsWith('=')) expr = expr.slice(1).trim();
+
+    // Only allow digits, decimal points, spaces, parentheses, and + - * /
+    if (!/^[0-9+\-*/().\s]+$/.test(expr)) return NaN;
+
+    try {
+      const result = Function(`"use strict"; return (${expr});`)();
+      if (typeof result !== 'number' || !isFinite(result) || result < 0) return NaN;
+      return Math.round(result * 100) / 100;
+    } catch {
+      return NaN;
+    }
+  },
+
   addItem(e) {
     e.preventDefault();
     const input = document.getElementById('shopItemName');
@@ -33,6 +52,7 @@ const Shopping = {
       id: 'SHOP-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
       name,
       price: null,
+      formula: null,
       boughtAt: null
     });
 
@@ -46,14 +66,24 @@ const Shopping = {
     const item = this.data.items.find(x => x.id === id);
     if (!item) return;
 
-    const val = parseFloat(rawValue);
-    if (isNaN(val) || val < 0) {
+    const trimmed = String(rawValue || '').trim();
+    if (!trimmed) {
       item.price = null;
+      item.formula = null;
       item.boughtAt = null;
-    } else {
-      item.price = val;
-      item.boughtAt = Date.now();
+      this.save();
+      this.render();
+      return;
     }
+
+    const val = this.evalMath(trimmed);
+    if (isNaN(val)) {
+      return UI.toast('Invalid price or formula (try 45*3 or 125/2)');
+    }
+
+    item.price = val;
+    item.formula = /[+\-*/]/.test(trimmed) ? trimmed : null;
+    item.boughtAt = Date.now();
 
     this.save();
     this.render();
@@ -97,13 +127,11 @@ const Shopping = {
       createdAt: new Date().toISOString()
     };
 
-    // Instant add to main Transactions & silent Google Sheet backup
     App.items.unshift(txPayload);
     App.saveCache();
     App.applyFilters();
     App.enqueue({ action: 'add', data: txPayload });
 
-    // Remove the items that were just logged
     this.data.items = this.data.items.filter(x => x.price === null);
     this.save();
     this.render();
@@ -131,7 +159,6 @@ const Shopping = {
     leftEl.textContent = UI.formatMoney(left, cur);
     leftEl.style.color = left < 0 ? 'var(--expense)' : 'var(--income)';
 
-    // Sort: pending items first, bought items at the bottom
     const ordered = [
       ...pending,
       ...bought.sort((a, b) => (a.boughtAt || 0) - (b.boughtAt || 0))
@@ -153,27 +180,25 @@ const Shopping = {
 
     listEl.innerHTML = ordered.map(item => {
       const isBought = item.price !== null;
+      const formulaHint = isBought && item.formula ? ` title="${UI.escape(item.formula)} = ${item.price}"` : '';
       return `
-        <div class="shop-row ${isBought ? 'is-bought' : ''}">
+        <div class="shop-row ${isBought ? 'is-bought' : ''}"${formulaHint}>
           <div class="shop-name">
             <strong>${UI.escape(item.name)}</strong>
-            ${isBought ? `<span class="badge">${UI.formatMoney(item.price, cur)}</span>` : ''}
+            ${isBought ? `<span class="shop-amt">${UI.formatMoney(item.price, cur)}</span>` : ''}
           </div>
-          <div class="shop-controls">
-            <input
-              type="number"
-              class="shop-price-input"
-              step="0.01"
-              min="0"
-              placeholder="Price"
-              value="${isBought ? item.price : ''}"
-              data-price-input="${item.id}"
-            />
-            <button type="button" class="btn btn-primary shop-save-btn" data-save-price="${item.id}">
-              ${isBought ? 'Update' : 'Done'}
-            </button>
-            <button type="button" class="action-btn del" data-del-shop="${item.id}">✕</button>
-          </div>
+          <input
+            type="text"
+            inputmode="text"
+            class="shop-price-input"
+            placeholder="Price / =45*3"
+            value="${isBought ? item.price : ''}"
+            data-price-input="${item.id}"
+          />
+          <button type="button" class="btn btn-primary shop-save-btn" data-save-price="${item.id}">
+            ${isBought ? 'Edit' : 'Done'}
+          </button>
+          <button type="button" class="action-btn del shop-del-btn" data-del-shop="${item.id}" aria-label="Delete">✕</button>
         </div>
       `;
     }).join('');
