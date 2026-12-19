@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -298,7 +299,23 @@
 
     <!-- SHOPPING LIST TAB -->
     <div id="shopTab" class="hidden">
-      <section class="card shop-setup-card">
+      <section class="summary-grid">
+        <div class="card stat-card">
+          <span class="stat-label">Trip Budget</span>
+          <strong id="shopBudgetDisplay">₹0.00</strong>
+        </div>
+        <div class="card stat-card expense">
+          <span class="stat-label">Spent So Far</span>
+          <strong id="shopSpentDisplay">₹0.00</strong>
+        </div>
+        <div class="card stat-card balance">
+          <span class="stat-label">Money Left</span>
+          <strong id="shopLeftDisplay">₹0.00</strong>
+        </div>
+      </section>
+
+      <main class="main-grid">
+        <section class="card shop-setup-card">
           <details id="shopSetupDetails" open>
             <summary class="shop-summary">
               <span>Budget &amp; New Item</span>
@@ -395,6 +412,5 @@
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
   </script>
-</body>
 </body>
 </html>
