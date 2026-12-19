@@ -113,7 +113,7 @@ const Repeatables = {
     document.getElementById('payModal').classList.remove('hidden');
   },
 
-  updatePayPreview() {
+updatePayPreview() {
     const id = document.getElementById('payRepId').value;
     const from = document.getElementById('payFrom').value;
     const to = document.getElementById('payTo').value;
@@ -125,8 +125,17 @@ const Repeatables = {
     const cfg = Config.get();
     const days = this.countUnpaidInRange(item, from, to);
     const total = days * item.rate;
+
+    // Count how many skipped days fall in this range (for clarity)
+    const skippedInRange = (item.skippedDates || []).filter(
+      ds => ds >= from && ds <= to && ds >= item.startDate
+    ).length;
+    const skipNote = skippedInRange
+      ? ` (${skippedInRange} skipped day${skippedInRange === 1 ? '' : 's'} excluded)`
+      : '';
+
     document.getElementById('payPreview').textContent =
-      `${days} unpaid day(s) × ${UI.formatMoney(item.rate, cfg.currency)} = ${UI.formatMoney(total, cfg.currency)}`;
+      `${days} unpaid day(s) × ${UI.formatMoney(item.rate, cfg.currency)} = ${UI.formatMoney(total, cfg.currency)}${skipNote}`;
   },
 
   confirmPaid(e) {
