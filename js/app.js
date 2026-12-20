@@ -11,7 +11,7 @@ const App = {
     this.loadCache();
     this.bindEvents();
     document.getElementById('entryDate').value = new Date().toISOString().slice(0, 10);
-    UI.populateCategories('expense');
+    UI.populateCategories('income');
 
     const cfg = Config.get();
     if (!cfg) {
@@ -47,7 +47,6 @@ const App = {
     document.getElementById('headerSubtitle').textContent = text ? `${base} • ${text}` : base;
   },
 
-  // Queue a background Google Sheets call without blocking the UI
   enqueue(task) {
     this.syncQueue.push(task);
     this.saveQueue();
@@ -65,7 +64,7 @@ const App = {
         await API.post(task);
         this.syncQueue.shift();
         this.saveQueue();
-      } catch (err) {
+      } catch {
         this.isFlushing = false;
         this.setStatus(`${this.syncQueue.length} pending backup`);
         return;
@@ -78,12 +77,10 @@ const App = {
 
   async openApp() {
     UI.showView('appView');
-    // Render cached data instantly (0ms)
     this.applyFilters();
     Repeatables.loadFromCache();
-    this.setStatus(this.syncQueue.length ? `${this.syncQueue.length} pending backup` : 'Synced');
+    this.setStatus(this.syncQueue.length ? `${this.syncQueue.length} pending backup` : 'Backed up');
 
-    // Silently sync in the background
     await this.flushQueue();
     this.sync(true);
   },
@@ -91,7 +88,6 @@ const App = {
   async sync(silent = false) {
     if (!silent) this.setStatus('Syncing...');
     try {
-      // Flush any unsent local changes first so Sheet doesn't overwrite them
       await this.flushQueue();
       if (this.syncQueue.length) return;
 
@@ -137,12 +133,31 @@ const App = {
     if (!cfg) return;
     const filtered = this.getFiltered();
     UI.renderSummary(filtered, cfg.currency);
+    UI.renderBreakdowns(filtered, cfg.currency);
     UI.renderTable(
       filtered,
       cfg.currency,
       id => this.startEdit(id),
       id => this.deleteEntry(id)
     );
+  },
+
+  applyEntryModalTheme(type) {
+    const card = document.getElementById('entryModalCard');
+    card.classList.toggle('theme-income', type === 'income');
+    card.classList.toggle('theme-expense', type === 'expense');
+  },
+
+  openEntryModal(type = 'expense') {
+    this.resetForm();
+    document.getElementById('entryType').value = type;
+    UI.populateCategories(type);
+    this.applyEntryModalTheme(type);
+    document.getElementById('entryModal').classList.remove('hidden');
+  },
+
+  closeEntryModal() {
+    document.getElementById('entryModal').classList.add('hidden');
   },
 
   startEdit(id) {
@@ -152,6 +167,7 @@ const App = {
     document.getElementById('formTitle').textContent = 'Edit Entry';
     document.getElementById('entryId').value = item.id;
     document.getElementById('entryType').value = item.type;
+    this.applyEntryModalTheme(item.type);
     UI.populateCategories(item.type, item.category);
     document.getElementById('entryDate').value = String(item.date).slice(0, 10);
     document.getElementById('entryAmount').value = item.amount;
@@ -159,6 +175,7 @@ const App = {
     document.getElementById('entryDesc').value = item.description;
     document.getElementById('cancelEditBtn').classList.remove('hidden');
     document.getElementById('saveEntryBtn').textContent = 'Update Entry';
+    document.getElementById('entryModal').classList.remove('hidden');
   },
 
   resetForm() {
@@ -166,19 +183,18 @@ const App = {
     document.getElementById('entryId').value = '';
     document.getElementById('entryForm').reset();
     document.getElementById('entryDate').value = new Date().toISOString().slice(0, 10);
-    UI.populateCategories('expense');
+    UI.populateCategories('income');
+    this.applyEntryModalTheme('income');
     document.getElementById('cancelEditBtn').classList.add('hidden');
     document.getElementById('saveEntryBtn').textContent = 'Save to Sheet';
   },
 
   deleteEntry(id) {
     if (!confirm('Delete this entry?')) return;
-    // Instant local delete
     this.items = this.items.filter(x => String(x.id) !== String(id));
     this.saveCache();
     this.applyFilters();
     UI.toast('Deleted');
-    // Silent background backup
     this.enqueue({ action: 'delete', id });
   },
 
@@ -266,10 +282,9 @@ const App = {
     document.getElementById('openSetupFromLogin').addEventListener('click', goToSetup);
     document.getElementById('settingsBtn').addEventListener('click', goToSetup);
 
-    // Settings Menu Modal
+    // Settings modal
     const settingsModal = document.getElementById('settingsModal');
     const closeSettings = () => settingsModal.classList.add('hidden');
-
     document.getElementById('openSettingsMenuBtn').addEventListener('click', () => {
       settingsModal.classList.remove('hidden');
     });
@@ -277,12 +292,10 @@ const App = {
     settingsModal.addEventListener('click', e => {
       if (e.target === settingsModal) closeSettings();
     });
-
     ['themeToggleBtn', 'refreshBtn', 'exportCsvBtn', 'settingsBtn', 'logoutBtn'].forEach(id => {
       document.getElementById(id).addEventListener('click', closeSettings);
     });
 
-    
     document.getElementById('themeToggleBtn').addEventListener('click', () => {
       Config.setTheme(Config.getTheme() === 'dark' ? 'light' : 'dark');
     });
@@ -293,12 +306,20 @@ const App = {
       UI.showView('loginView');
     });
 
+    // Floating + button & dynamic-theme Add Entry modal
+    document.getElementById('fabAddBtn').addEventListener('click', () => this.openEntryModal('income'));
+    document.getElementById('closeEntryModal').addEventListener('click', () => this.closeEntryModal());
+    document.getElementById('cancelEditBtn').addEventListener('click', () => this.closeEntryModal());
+    document.getElementById('entryModal').addEventListener('click', e => {
+      if (e.target.id === 'entryModal') this.closeEntryModal();
+    });
+
     document.getElementById('entryType').addEventListener('change', e => {
       UI.populateCategories(e.target.value);
+      this.applyEntryModalTheme(e.target.value);
     });
-    document.getElementById('cancelEditBtn').addEventListener('click', () => this.resetForm());
 
-    // Instant Add / Update entry
+    // Save / Update entry
     document.getElementById('entryForm').addEventListener('submit', e => {
       e.preventDefault();
       const existingId = document.getElementById('entryId').value;
@@ -326,22 +347,39 @@ const App = {
 
       this.saveCache();
       this.applyFilters();
+      this.closeEntryModal();
       this.resetForm();
+    });
+
+    // Dual-view dot toggles (Income & Expenses cards)
+    document.querySelectorAll('.view-dots').forEach(group => {
+      const card = group.dataset.card;
+      const numEl = document.getElementById(card === 'income' ? 'incomeNumView' : 'expenseNumView');
+      const chartEl = document.getElementById(card === 'income' ? 'incomeChartView' : 'expenseChartView');
+      group.querySelectorAll('.dot-btn').forEach(dot => {
+        dot.addEventListener('click', () => {
+          group.querySelectorAll('.dot-btn').forEach(d => d.classList.remove('active'));
+          dot.classList.add('active');
+          const showChart = dot.dataset.view === 'chart';
+          numEl.classList.toggle('hidden', showChart);
+          chartEl.classList.toggle('hidden', !showChart);
+        });
+      });
     });
 
     ['searchInput', 'filterType', 'filterMonth'].forEach(id => {
       document.getElementById(id).addEventListener('input', () => this.applyFilters());
     });
 
-    // Retry pending backups automatically when internet comes back
     window.addEventListener('online', () => this.flushQueue());
 
     Repeatables.bindEvents();
     Shopping.init();
 
-    document.querySelectorAll('.tab-btn').forEach(btn => {
+    // Bottom pill nav tab switching
+    document.querySelectorAll('.nav-pill-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.nav-pill-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         const target = btn.dataset.tab;
         document.getElementById('txTab').classList.toggle('hidden', target !== 'txTab');
