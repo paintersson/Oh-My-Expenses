@@ -3,15 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Oh My Expenses</title>
+  <title>Oh My Expenses!</title>
 
-  <!-- Favicon & Mobile App Icon -->
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="apple-touch-icon" href="icon.svg" />
   <link rel="manifest" href="manifest.json" />
-
-  <!-- Mobile Status Bar Theme Color -->
-  <meta name="theme-color" content="#3b5f4a" />
+  <meta name="theme-color" content="#0d5b05" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Expenses" />
@@ -30,7 +27,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden"></div>
 
-  <!-- 1. SETUP VIEW (First-time / Reconfigure) -->
+  <!-- 1. SETUP VIEW -->
   <section id="setupView" class="auth-wrapper hidden">
     <div class="auth-card">
       <div class="brand-badge">Setup Wizard</div>
@@ -39,18 +36,11 @@
         Run this tracker on your own Google Sheet. Paste your Apps Script Web App URL
         and create a local login for this device.
       </p>
-
       <form id="setupForm">
         <label>
           Apps Script Web App URL
-          <input
-            type="url"
-            id="setupUrl"
-            placeholder="https://script.google.com/macros/s/.../exec"
-            required
-          />
+          <input type="url" id="setupUrl" placeholder="https://script.google.com/macros/s/.../exec" required />
         </label>
-
         <div class="grid-2">
           <label>
             Username
@@ -61,25 +51,13 @@
             <input type="text" id="setupCurrency" value="₹" maxlength="3" required />
           </label>
         </div>
-
         <label>
           Password
-          <input
-            type="password"
-            id="setupPass"
-            placeholder="Create a password"
-            minlength="4"
-            required
-          />
+          <input type="password" id="setupPass" placeholder="Create a password" minlength="4" required />
         </label>
-
         <div class="btn-row">
-          <button type="button" id="testConnectionBtn" class="btn btn-secondary">
-            Test Connection
-          </button>
-          <button type="submit" class="btn btn-primary">
-            Save &amp; Start
-          </button>
+          <button type="button" id="testConnectionBtn" class="btn btn-secondary">Test Connection</button>
+          <button type="submit" class="btn btn-primary">Save &amp; Start</button>
         </div>
       </form>
       <p id="setupStatus" class="status-text"></p>
@@ -92,7 +70,6 @@
       <div class="brand-badge">Locked</div>
       <h1>Welcome Back</h1>
       <p class="muted">Sign in to access your expense register.</p>
-
       <form id="loginForm">
         <label>
           Username
@@ -105,11 +82,8 @@
         <button type="submit" class="btn btn-primary full-width">Unlock Tracker</button>
       </form>
       <p id="loginError" class="status-text error"></p>
-
       <div class="auth-footer">
-        <button type="button" id="openSetupFromLogin" class="link-btn">
-          Reconfigure Sheet / Reset Setup
-        </button>
+        <button type="button" id="openSetupFromLogin" class="link-btn">Reconfigure Sheet / Reset Setup</button>
       </div>
     </div>
   </section>
@@ -117,134 +91,108 @@
   <!-- 3. MAIN APP VIEW -->
   <div id="appView" class="app-shell hidden">
     <header class="topbar">
-      <div>
-        <h1>Expense Tracker</h1>
-        <p class="muted small" id="headerSubtitle">Connected to Google Sheets</p>
+      <div class="brand-row">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <path d="M9 3h6l-1.2 3h-3.6L9 3Z" fill="#0d5b05"/>
+            <path d="M6.5 14.5C6.5 10.5 8.5 7 12 7s5.5 3.5 5.5 7.5c0 3.2-2.2 5.5-5.5 5.5s-5.5-2.3-5.5-5.5Z" fill="#0d5b05"/>
+            <text x="12" y="16.5" text-anchor="middle" fill="#e6f5e3" font-size="9" font-weight="800">₹</text>
+          </svg>
+        </div>
+        <div>
+          <h1>Oh My Expenses!</h1>
+          <p class="muted small" id="headerSubtitle">Signed in • Backed up</p>
+        </div>
       </div>
-<div class="topbar-actions">
-        <button id="openSettingsMenuBtn" class="btn btn-ghost" title="Settings">Settings</button>
-      </div>
+      <button id="openSettingsMenuBtn" class="gear-btn" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="#0d5b05">
+          <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+        </svg>
+      </button>
     </header>
 
-    <nav class="tab-bar">
-      <button type="button" class="tab-btn active" data-tab="txTab">Transactions</button>
-      <button type="button" class="tab-btn" data-tab="repTab">Daily Repeatables</button>
-      <button type="button" class="tab-btn" data-tab="shopTab">Shopping</button>
-    </nav>
-
-    <!-- TRANSACTIONS TAB -->
+    <!-- TAB 1: DASHBOARD & TRANSACTIONS -->
     <div id="txTab">
       <section class="summary-grid">
-        <div class="card stat-card income">
+        <div class="stat-card income">
           <span class="stat-label">Total Income</span>
-          <strong id="totalIncome">₹0</strong>
+          <strong id="totalIncome">₹ 0</strong>
         </div>
-        <div class="card stat-card expense">
+        <div class="stat-card expense">
           <span class="stat-label">Total Expense</span>
-          <strong id="totalExpense">₹0</strong>
+          <strong id="totalExpense">₹ 0</strong>
         </div>
-        <div class="card stat-card balance">
+        <div class="stat-card balance">
           <span class="stat-label">Net Balance</span>
-          <strong id="netBalance">₹0</strong>
+          <strong id="netBalance">₹ 0</strong>
         </div>
       </section>
 
-      <main class="main-grid">
-        <!-- Add / Edit Form -->
-        <section class="card">
-          <h2 id="formTitle">Add Entry</h2>
-          <form id="entryForm">
-            <input type="hidden" id="entryId" />
+      <!-- Dual-View Income Breakdown Card -->
+      <section class="card breakdown-card income-card">
+        <div class="breakdown-head">
+          <h2>Income</h2>
+        </div>
+        <div id="incomeNumView" class="leader-list"></div>
+        <div id="incomeChartView" class="chart-wrap hidden"></div>
+        <div class="view-dots" data-card="income">
+          <button type="button" class="dot-btn active" data-view="num" aria-label="Income Numerical View"></button>
+          <button type="button" class="dot-btn" data-view="chart" aria-label="Income Chart View"></button>
+        </div>
+      </section>
 
-            <div class="grid-2">
-              <label>
-                Type
-                <select id="entryType" required>
-                  <option value="expense">Expense</option>
-                  <option value="income">Income</option>
-                </select>
-              </label>
-              <label>
-                Date
-                <input type="date" id="entryDate" required />
-              </label>
+      <!-- Dual-View Expenses Breakdown Card -->
+      <section class="card breakdown-card expense-card">
+        <div class="breakdown-head">
+          <h2>Expenses</h2>
+        </div>
+        <div id="expenseNumView" class="leader-list"></div>
+        <div id="expenseChartView" class="chart-wrap hidden"></div>
+        <div class="view-dots" data-card="expense">
+          <button type="button" class="dot-btn active" data-view="num" aria-label="Expenses Numerical View"></button>
+          <button type="button" class="dot-btn" data-view="chart" aria-label="Expenses Chart View"></button>
+        </div>
+      </section>
+
+      <!-- Collapsible Transaction History -->
+      <section class="card" style="margin-top: 12px;">
+        <details id="txHistoryDetails">
+          <summary class="shop-summary">
+            <span>All Transactions</span>
+            <span class="shop-summary-hint" id="entryCount">0 entries</span>
+          </summary>
+          <div style="margin-top: 12px;">
+            <div class="filters">
+              <input type="text" id="searchInput" placeholder="Search note or category..." />
+              <select id="filterType">
+                <option value="all">All Types</option>
+                <option value="expense">Expenses</option>
+                <option value="income">Income</option>
+              </select>
+              <input type="month" id="filterMonth" />
             </div>
-
-            <div class="grid-2">
-              <label>
-                Amount
-                <input type="number" id="entryAmount" step="0.01" min="0.01" placeholder="0.00" required />
-              </label>
-              <label>
-                Payment Mode
-                <select id="entryMode">
-                  <option value="UPI">UPI</option>
-                  <option value="Cash">Cash</option>
-                  <option value="Card">Card</option>
-                  <option value="Bank Transfer">Bank Transfer</option>
-                </select>
-              </label>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Details</th>
+                    <th>Mode</th>
+                    <th class="right">Amount</th>
+                    <th class="right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="txBody">
+                  <tr><td colspan="5" class="empty-cell">No entries yet.</td></tr>
+                </tbody>
+              </table>
             </div>
-
-            <label>
-              Category
-              <select id="entryCategory"></select>
-            </label>
-
-            <label>
-              Description / Note
-              <input type="text" id="entryDesc" placeholder="e.g. Groceries, Fuel, Salary..." required />
-            </label>
-
-            <div class="btn-row">
-              <button type="button" id="cancelEditBtn" class="btn btn-secondary hidden">Cancel</button>
-              <button type="submit" id="saveEntryBtn" class="btn btn-primary full-width">
-                Save to Sheet
-              </button>
-            </div>
-          </form>
-        </section>
-
-        <!-- Filters & Transactions -->
-        <section class="card">
-          <div class="list-header">
-            <h2>Transactions</h2>
-            <span class="muted small" id="entryCount">0 entries</span>
           </div>
-
-          <div class="filters">
-            <input type="text" id="searchInput" placeholder="Search note or category..." />
-            <select id="filterType">
-              <option value="all">All Types</option>
-              <option value="expense">Expenses</option>
-              <option value="income">Income</option>
-            </select>
-            <input type="month" id="filterMonth" />
-          </div>
-
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Details</th>
-                  <th>Mode</th>
-                  <th class="right">Amount</th>
-                  <th class="right">Action</th>
-                </tr>
-              </thead>
-              <tbody id="txBody">
-                <tr>
-                  <td colspan="5" class="empty-cell">No entries yet.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </main>
+        </details>
+      </section>
     </div>
 
-    <!-- DAILY REPEATABLES TAB -->
+    <!-- TAB 2: DAILY REPEATABLES -->
     <div id="repTab" class="hidden">
       <main class="main-grid">
         <section class="card">
@@ -293,20 +241,20 @@
       </main>
     </div>
 
-    <!-- SHOPPING LIST TAB -->
+    <!-- TAB 3: SHOPPING LIST -->
     <div id="shopTab" class="hidden">
       <section class="summary-grid">
-        <div class="card stat-card">
+        <div class="stat-card">
           <span class="stat-label">Trip Budget</span>
-          <strong id="shopBudgetDisplay">₹0.00</strong>
+          <strong id="shopBudgetDisplay">₹ 0</strong>
         </div>
-        <div class="card stat-card expense">
+        <div class="stat-card expense">
           <span class="stat-label">Spent So Far</span>
-          <strong id="shopSpentDisplay">₹0.00</strong>
+          <strong id="shopSpentDisplay">₹ 0</strong>
         </div>
-        <div class="card stat-card balance">
+        <div class="stat-card balance">
           <span class="stat-label">Money Left</span>
-          <strong id="shopLeftDisplay">₹0.00</strong>
+          <strong id="shopLeftDisplay">₹ 0</strong>
         </div>
       </section>
 
@@ -322,7 +270,6 @@
                 Set Budget
                 <input type="number" id="shopBudget" step="0.01" min="0" placeholder="e.g. 2000" />
               </label>
-
               <form id="shopForm">
                 <label>
                   Item to Buy
@@ -330,9 +277,7 @@
                 </label>
                 <button type="submit" class="btn btn-primary full-width">Add to List</button>
               </form>
-
               <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
-
               <div class="grid-2" style="margin-bottom:10px;">
                 <label>
                   Category
@@ -363,31 +308,87 @@
             <span class="muted small" id="shopCount">0 left • 0 bought</span>
           </div>
           <p class="muted small" style="margin-top:0">
-            Enter a price and tap <strong>Done</strong> — the item moves to the bottom automatically.
+            Enter a price or formula (e.g. <strong>=45*3</strong>) and tap <strong>Done</strong>.
           </p>
           <div id="shopList"></div>
         </section>
       </main>
     </div>
 
-    <!-- Settings Menu Modal -->
-    <div id="settingsModal" class="sync-overlay hidden">
-      <div class="auth-card settings-card">
+    <!-- FIXED BOTTOM NAVIGATION + FAB -->
+    <div class="bottom-nav-wrap">
+      <nav class="pill-nav" aria-label="Primary">
+        <button type="button" class="nav-pill-btn active" data-tab="txTab" aria-label="Dashboard">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+            <path d="M12 3L3 10.5h2.5V20h5v-5.5h3V20h5v-9.5H21L12 3z"/>
+          </svg>
+        </button>
+        <button type="button" class="nav-pill-btn" data-tab="repTab" aria-label="Daily Repeatables">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+            <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11zm-8.5-3.5L7.5 13.5l1.4-1.4 1.6 1.6 4.1-4.1 1.4 1.4-5.5 5.5z"/>
+          </svg>
+        </button>
+        <button type="button" class="nav-pill-btn" data-tab="shopTab" aria-label="Shopping List">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+            <path d="M7 18c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2zM7.16 14.26l.03-.12.9-1.64h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49A1 1 0 0 0 20 3.5H5.21l-.94-2H1v2h2l3.6 7.59-1.35 2.44C4.52 15.37 5.48 17 7 17h12v-2H7.42c-.14 0-.25-.11-.26-.24z"/>
+          </svg>
+        </button>
+      </nav>
+      <button type="button" id="fabAddBtn" class="fab-btn" aria-label="Add Entry">+</button>
+    </div>
+
+    <!-- DYNAMIC-THEME ADD / EDIT ENTRY MODAL -->
+    <div id="entryModal" class="sync-overlay hidden">
+      <div id="entryModalCard" class="auth-card entry-modal-card theme-income">
         <div class="list-header" style="margin-bottom: 12px;">
-          <h2 style="margin: 0;">Settings</h2>
-          <button type="button" id="closeSettingsModal" class="action-btn" style="font-size: 1.1rem;">✕</button>
+          <h2 id="formTitle" style="margin: 0;">Add Entry</h2>
+          <button type="button" id="closeEntryModal" class="action-btn" style="font-size: 1.2rem; color: var(--text);">✕</button>
         </div>
-        <div class="settings-list">
-          <button id="themeToggleBtn" type="button" class="btn btn-secondary full-width">Toggle Theme</button>
-          <button id="refreshBtn" type="button" class="btn btn-secondary full-width">Sync with Google Sheet</button>
-          <button id="exportCsvBtn" type="button" class="btn btn-secondary full-width">Export CSV</button>
-          <button id="settingsBtn" type="button" class="btn btn-secondary full-width">Sheet Setup &amp; Login</button>
-          <button id="logoutBtn" type="button" class="btn btn-primary full-width">Lock App</button>
-        </div>
+        <form id="entryForm">
+          <input type="hidden" id="entryId" />
+          <label>
+            Type
+            <select id="entryType" required>
+              <option value="income">Income</option>
+              <option value="expense">Expense</option>
+            </select>
+          </label>
+          <label>
+            Date
+            <input type="date" id="entryDate" required />
+          </label>
+          <label>
+            Amount
+            <input type="number" id="entryAmount" step="0.01" min="0.01" placeholder="0.00" required />
+          </label>
+          <label>
+            Payment Mode
+            <select id="entryMode">
+              <option value="UPI">UPI</option>
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+            </select>
+          </label>
+          <label>
+            Category
+            <select id="entryCategory"></select>
+          </label>
+          <label>
+            Description / Note
+            <input type="text" id="entryDesc" placeholder="e.g. Groceries, Fuel, Salary..." required />
+          </label>
+          <div class="btn-row" style="margin-top: 6px;">
+            <button type="button" id="cancelEditBtn" class="btn btn-secondary hidden">Cancel</button>
+            <button type="submit" id="saveEntryBtn" class="btn modal-save-btn full-width">
+              Save to Sheet
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 
-    <!-- Mark Paid Range Modal -->
+    <!-- MARK PAID RANGE MODAL -->
     <div id="payModal" class="sync-overlay hidden">
       <div class="auth-card">
         <h2 id="payModalTitle">Mark Paid</h2>
@@ -409,6 +410,23 @@
             <button type="submit" class="btn btn-primary full-width">Confirm &amp; Log Expense</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- SETTINGS MENU MODAL -->
+    <div id="settingsModal" class="sync-overlay hidden">
+      <div class="auth-card settings-card">
+        <div class="list-header" style="margin-bottom: 12px;">
+          <h2 style="margin: 0;">Settings</h2>
+          <button type="button" id="closeSettingsModal" class="action-btn" style="font-size: 1.1rem;">✕</button>
+        </div>
+        <div class="settings-list">
+          <button id="themeToggleBtn" type="button" class="btn btn-secondary full-width">Toggle Theme</button>
+          <button id="refreshBtn" type="button" class="btn btn-secondary full-width">Sync with Google Sheet</button>
+          <button id="exportCsvBtn" type="button" class="btn btn-secondary full-width">Export CSV</button>
+          <button id="settingsBtn" type="button" class="btn btn-secondary full-width">Sheet Setup &amp; Login</button>
+          <button id="logoutBtn" type="button" class="btn btn-primary full-width">Lock App</button>
+        </div>
       </div>
     </div>
   </div>
